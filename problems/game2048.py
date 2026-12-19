@@ -76,33 +76,66 @@ def slide_row(row: Row) -> tuple[Row, int]:
         (2, 2, 2, 2) -> ((4, 4, 0, 0), 8)    each tile merges at most once
         (4, 4, 8, 0) -> ((8, 8, 0, 0), 8)    the new 8 does not merge with the old one
     """
-    # TODO: keep the tiles in order without the empty cells; then go through them
-    #       from the start, merging a tile with the next one when they are equal (and then
-    #       skipping both); finally, fill up with empty cells to the length of the row.
-    raise NotImplementedError("slide_row")   # remove this line when you are done
+    tiles = [tile for tile in row if tile != 0]
+    new_row = []
+    points = 0
+    i = 0
+    while i < len(tiles):
+        if i + 1 < len(tiles) and tiles[i] == tiles[i + 1]:  # merge with next tile
+            new_tile = tiles[i] * 2
+            new_row.append(new_tile)
+            points += new_tile
+            i += 2  # skip the next tile
+        else:
+            new_row.append(tiles[i])
+            i += 1
+    new_row += ([0] * (len(row) - len(new_row))) # fill up with empty cells
+    return tuple(new_row), points
 
 
 def slide(b: Board, direction: str) -> tuple[Board, int]:
     """The board after all its tiles slide in direction ("up", "down", "left" or "right"), and
     the points earned."""
-    # TODO: with slide_row. A move to the left slides every row; to the right, every
-    #       row reversed (reverse the result back). Up and down do the same with the columns,
-    #       which are the rows of transpose(b) (transpose the result back).
-    raise NotImplementedError("slide")   # remove this line when you are done
+    new_board = []
+    total_points = 0
+
+    vertical = direction in ("up", "down")
+    reverse = direction in ("right", "down")
+
+    if vertical:
+        b = transpose(b)
+
+    for row in b:
+
+        if reverse:
+            row = row[::-1]
+
+        new_row, points = slide_row(row)
+
+        if reverse:
+            new_row = new_row[::-1]
+
+        new_board.append(new_row)
+        total_points += points
+
+    result = tuple(new_board)
+
+    if vertical:
+        result = transpose(result)
+
+    return result, total_points
 
 
 def player_moves(b: Board) -> list[str]:
     """The player's legal moves: the directions that change the board, in the order of
     DIRECTIONS."""
-    # TODO: one line, with slide.
-    raise NotImplementedError("player_moves")   # remove this line when you are done
+    return [direction for direction in DIRECTIONS if slide(b, direction)[0] != b]
 
 
 def computer_moves(b: Board) -> list[Placement]:
     """The computer's possible placements: a 2 or a 4 in any empty cell. In the order of
     empty_cells, and in each cell the 2 before the 4."""
-    # TODO: one line, with empty_cells.
-    raise NotImplementedError("computer_moves")   # remove this line when you are done
+    return [(r, c, t) for r, c in empty_cells(b) for t in (2, 4)]
 
 
 # ------------------------------------------------------------------ part A: the game
@@ -130,23 +163,29 @@ class Adversarial2048(Game[State, Action]):
 
     def actions(self, state: State) -> list[Action]:
         """The player's moves, or the computer's placements, depending on whose turn it is."""
-        # TODO: with player_moves and computer_moves.
-        raise NotImplementedError("actions")   # remove this line when you are done
+        return player_moves(state.board) if state.player_to_move else computer_moves(state.board)
 
     def result(self, state: State, action: Action) -> State:
         """The state after action: a move of the player slides the board (the points do not
         matter here); a placement of the computer puts its tile. Then it is the other side's
         turn."""
-        # TODO: a move is a str; a placement is a tuple. Use slide and place.
-        raise NotImplementedError("result")   # remove this line when you are done
+        new_state = not state.player_to_move
+        new_board = state.board
+        if state.player_to_move:
+            new_board = slide(state.board, action)[0]  # action is a direction string
+        else:
+            new_board = place(state.board, action)  # action is a placement tuple
+        return State(new_board, new_state)
 
     def is_terminal(self, state: State) -> bool:
         """True if the player has won (a tile of the target value), or if it is the player's turn
         and it cannot move."""
-        # TODO: with max_tile and player_moves.
-        raise NotImplementedError("is_terminal")   # remove this line when you are done
+        if state.player_to_move and self.actions(state) == [] :
+            return True
+        if max_tile(state.board) >= self.target:
+            return True
+        return False
 
     def utility(self, state: State) -> float:
         """1 if the player has won, -1 if it has lost."""
-        # TODO: one line.
-        raise NotImplementedError("utility")   # remove this line when you are done
+        return 1 if max_tile(state.board) >= self.target  else -1
