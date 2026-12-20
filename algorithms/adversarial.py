@@ -64,6 +64,7 @@ def alphabeta(game: Game[S, A], state: S, depth: int, evaluate: Evaluation[S],
     #   : like minimax, with alpha and beta.
     if game.is_terminal(state) or depth == 0:
         return leaf_value(game, state, evaluate)
+    children: Iterable[tuple[A, S]]
     if ordered and depth >= 2:
         children = ordered_children(game, state, evaluate)
     else:
@@ -94,6 +95,7 @@ def alphabeta_decision(game: Game[S, A], state: S, depth: int, evaluate: Evaluat
     ordered_children, and of equal values, the first one searched is chosen."""
     #   : like minimax_decision, keeping alpha (or beta) up to date at
     #       the root.
+    children: Iterable[tuple[A,S]]
     alpha = -math.inf
     beta = math.inf
     is_max = game.max_to_move(state)
@@ -101,8 +103,8 @@ def alphabeta_decision(game: Game[S, A], state: S, depth: int, evaluate: Evaluat
     if ordered and depth >= 2:
         children = ordered_children(game, state, evaluate)
     else:
-        children = ((a, game.result(state, a)) for a in game.actions(state))
-    
+        children = [(a, game.result(state, a)) for a in game.actions(state)]
+
     for a, child_state in children:
         value = alphabeta(game, child_state, depth - 1, evaluate, alpha, beta, ordered)
         value_action_pairs.append((value, a))
