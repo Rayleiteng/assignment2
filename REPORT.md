@@ -230,16 +230,117 @@ board  target  value     table  generated    time              minimax          
 
 The largest tile the player can force: 2x2: 8; 2x3: 16
 
-### Questions 5 to 7
 
+Value iteration, with the states in two orders. The win probability is the expected value
+of the start boards, with the optimal policy.
+
+board  target   states  order      sweeps     time      win
+2x2        16      254  forward        10    0.00s   0.8282
+2x2        16      254  backward        2    0.00s   0.8282
+2x3        64   29,322  forward        40    3.06s   0.6964
+2x3        64   29,322  backward        2    0.19s   0.6964
+
+The optimal win probability against computers more or less nasty (2x3, to 64):
+
+     p     0.00      0.25      0.45*     0.50      0.75      1.00    (* yours)
+   win   0.9393    0.8036    0.6964    0.6715    0.5706    0.4862
+
+Policies against your team's computer (2x3, to 64): their exact win probabilities.
+
+optimal (value iteration)                      0.6964
+first legal move (up, down, left, right)       0.0003  (0.1s)
+alpha-beta 1, empty cells                      0.0008  (0.6s)
+alpha-beta 2, empty cells                      0.0890  (2.8s)
+alpha-beta 1, yours                            0.1729  (0.9s)
+alpha-beta 2, yours                            0.2282  (4.3s)
+
+A computer that is always nasty (p = 1), on 2x3 to 32:
+the optimal policy wins with probability 0.9988
+### Questions 5 to 7
+**5. By the result of the experiments, we can directly get that the largest tile that plyaer force on 2x2 and 2x3 are 8 and 16. The reason why 'solve' needs fewer states than minimax and alpha-beta is that it will avoid generating the children of the states that we have obtained.In my code, the recursion will send the child_value to values.Therefore, if I find one state has already in my table,I don't need to explore its children because I can return its value from my table. Theoretically, we can also use solve on a 4×4 board because the game is finite. However, the number of possible states grows exponentially with the number of cells. Although memoization avoids repeated calculations, we still need to compute and store each distinct reachable state. Therefore, solving the original 4×4 game with a target of 2048 would require too much time and memory to be practical.
+**6.The order of states matters because the value of the current state depends on the values of its successors. Since the values are updated in place, the newly updated values can be used immediately. Therefore, if we update the successors before the current state, we can use more accurate values and reduce the number of sweeps needed for convergence.
+
+Let M(s) be the sum of all tiles on the board. Moving and merging tiles do not change the sum. After each move, the computer adds a tile of value 2 or 4 unless the player has already won. Therefore, every non-terminal successor has a larger sum than the current state.
+We can prove the result by induction on the sum of tiles in decreasing order.For the non-terminal states with the largest sum, all successors are terminal, so their optimal values can be calculated directly.Assume that all states with a sum greater than \(k\) already have their correct optimal values. For a state with a sum of \(k\), all its non-terminal successors have larger sums and have already been correctly updated. Therefore, according to the Bellman equation, its optimal value can also be calculated correctly.Thus, the first sweep computes the exact optimal values of all states. The second sweep finds no changes and the algorithm stops.
+
+The lab version creates a new table in each sweep and only uses values from the previous table. Therefore, the order of states does not matter, and information can only propagate one step per sweep. Using the lab's Q-value update and stopping condition, it requires 10 sweeps for the 2×2 board and 43 sweeps for the 2×3 board.
+
+According to the experimental results, the optimal win probability decreases as the computer becomes nastier. This is because a nasty computer tries to leave the player with fewer legal moves. When \(p\) increases from 0 to 1, the win probability decreases from 0.9393 to 0.4862. For our team, p=0.45, and the win probability is 0.6964.
+
+**7
+Alpha-beta assumes that the computer always makes the worst move for the player, while our computer only behaves nastily with probability 0.45. Therefore, alpha-beta may be too conservative. Moreover, alpha-beta has a limited search depth and uses an evaluation function to estimate the value of states. Value iteration considers the actual transition probabilities and computes the optimal long-term win probability.
+Alpha-beta would be a better choice against a perfect adversarial computer because it assumes that the opponent always chooses the worst possible move for the player.
+The always-nasty computer only tries to minimize the number of legal moves available to the player in the next state. It does not consider the long-term consequences of its decisions. However, a perfect computer considers the entire game and chooses moves that minimize the player's final utility. Therefore, even when p = 1, the nasty computer can still make poor decisions that the optimal policy can exploit. This explains why the player can reach 32 with a probability of 0.9988.
 ## Part D: Q-learning
 
 Paste here the tables printed by `python experiments.py --team N --part learning`.
 
-```
+== Part D: Q-learning against your team's computer (p = 0.45) ==
 
-```
+alpha = 0.2, epsilon = 0.1, gamma = 1. After every 10% of the episodes:
+- greedy: the exact win probability of the greedy policy of the Q-table (by policy evaluation);
+- while learning: the fraction of the episodes won while learning, since the previous line;
+- visited: the number of states in the Q-table.
 
+2x2 to 16, initial Q-values 0 (the optimal policy wins with probability 0.8282; 196 states are not terminal)
+
+  episodes    greedy  while learning   visited
+     2,000    0.6065           0.477       169
+     4,000    0.7808           0.646       179
+     6,000    0.8029           0.683       181
+     8,000    0.8131           0.715       184
+    10,000    0.8278           0.708       184
+    12,000    0.8244           0.704       184
+    14,000    0.8226           0.707       185
+    16,000    0.8161           0.710       187
+    18,000    0.8278           0.703       187
+    20,000    0.8251           0.707       187
+(0s)
+
+2x2 to 16, initial Q-values 1 (the optimal policy wins with probability 0.8282; 196 states are not terminal)
+
+  episodes    greedy  while learning   visited
+     2,000    0.7929           0.641       177
+     4,000    0.8222           0.705       188
+     6,000    0.8140           0.719       190
+     8,000    0.8263           0.708       191
+    10,000    0.8234           0.695       192
+    12,000    0.8100           0.692       193
+    14,000    0.8279           0.695       193
+    16,000    0.8251           0.718       193
+    18,000    0.8249           0.690       193
+    20,000    0.8240           0.714       193
+(0s)
+
+2x3 to 64, initial Q-values 0 (the optimal policy wins with probability 0.6964; 24,282 states are not terminal)
+
+  episodes    greedy  while learning   visited
+    20,000    0.0003           0.000     8,427
+    40,000    0.0003           0.000     9,782
+    60,000    0.0003           0.000    10,582
+    80,000    0.0003           0.000    11,161
+   100,000    0.0003           0.000    11,523
+   120,000    0.0003           0.000    11,818
+   140,000    0.0003           0.000    12,078
+   160,000    0.0003           0.000    12,308
+   180,000    0.0003           0.000    12,510
+   200,000    0.0003           0.000    12,711
+(14s)
+
+2x3 to 64, initial Q-values 1 (the optimal policy wins with probability 0.6964; 24,282 states are not terminal)
+
+  episodes    greedy  while learning   visited
+    20,000    0.1354           0.031    13,810
+    40,000    0.2541           0.111    15,748
+    60,000    0.3363           0.154    16,736
+    80,000    0.3685           0.181    17,420
+   100,000    0.4657           0.214    17,878
+   120,000    0.5083           0.247    18,192
+   140,000    0.5600           0.271    18,431
+   160,000    0.5942           0.292    18,631
+   180,000    0.6114           0.289    18,806
+   200,000    0.6197           0.303    18,920
+(27s)
 ### Question 8
 
 ## Use of AI tools
@@ -250,3 +351,4 @@ For Part B, I wrote the code myself and discussed generators, pruning and
 feature weights with OpenAI Codex. I used it to review my code and run tests,
 then fixed the bugs we found. It also helped me run the experiments and
 draft this part of the report.
+For partC and partB, chatgpt help analyze and generate the report.
