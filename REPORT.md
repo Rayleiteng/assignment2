@@ -219,9 +219,16 @@ placement even when that outcome is unlikely.
 Paste here the tables printed by `python experiments.py --team N --part solve` and
 `--part planning`.
 
-```
+board  target  value     table  generated    time              minimax           alpha-beta
+2x2         8     +1       131        272   0.00s        4,653   0.03s          418   0.00s
+2x2        16     -1       375        824   0.00s            > 200,000        7,398   0.06s
+2x2        32     -1       731      1,520   0.01s            > 200,000       17,276   0.17s
+2x3         8     +1     1,096      3,043   0.02s            > 200,000       14,580   0.14s
+2x3        16     +1     5,976     16,515   0.10s            > 200,000            > 200,000
+2x3        32     -1    19,596     51,465   0.31s            > 200,000            > 200,000
+2x3        64     -1    46,388    115,739   0.74s            > 200,000            > 200,000
 
-```
+The largest tile the player can force: 2x2: 8; 2x3: 16
 
 ### Questions 5 to 7
 
