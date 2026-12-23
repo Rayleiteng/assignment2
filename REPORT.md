@@ -342,7 +342,12 @@ alpha = 0.2, epsilon = 0.1, gamma = 1. After every 10% of the episodes:
    200,000    0.6197           0.303    18,920
 (27s)
 ### Question 8
+On the 2×2 board, both initial Q-values lead to similar results after 20,000 episodes. The greedy policy achieves a win probability of 0.8251 with initial Q-values of 0 and 0.8240 with initial Q-values of 1. Both are close to the optimal probability of 0.8282. However, initial Q-values of 1 lead to faster learning at the beginning.On the 2×3 board, the difference is much larger. After 200,000 episodes, the greedy policy achieves a win probability of only 0.0003 with initial Q-values of 0, compared with 0.6197 with initial Q-values of 1.
 
+Since the agent only receives a reward of 1 when it reaches the target and 0 otherwise, it is difficult to learn with initial Q-values of 0. Losing a game does not change a zero Q-value, and reaching 64 by chance is very difficult.With initial Q-values of 1, actions that lead to failure gradually receive lower Q-values. Unexplored actions keep their initial value of 1, which encourages the agent to explore other actions and learn from failures.
+
+During learning, the agent follows an epsilon-greedy policy with epsilon equal to 0.1. It sometimes chooses random actions for exploration, which may lead to unnecessary losses. The greedy policy always chooses an action with the highest Q-value. Therefore, it achieves a higher win probability in our experiments.
+On the 2×2 board, the agent visited 187 out of 196 non-terminal states with initial Q-values of 0 and 193 with initial Q-values of 1. On the 2×3 board, it visited 12,711 out of 24,282 non-terminal states with initial Q-values of 0 and 18,920 with initial Q-values of 1. These results also show that optimistic initialization encourages exploration.
 ## Use of AI tools
 
 For part A, the code, OpenAI Codex read the assignment and lecture slides with me together. I implemented all the code on my own and I tested them by hand. After that I let codex to recheck and that is. For the proof part of A, I wrote them completely myself.
