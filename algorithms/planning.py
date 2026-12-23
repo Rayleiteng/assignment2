@@ -55,7 +55,7 @@ def q_value(mdp: MDP[S, A], values: dict[S, float], state: S, action: A, gamma: 
     """Q(state, action) according to values: the sum, over the outcomes (p, s', r) of action in
     state, of p * (r + gamma * V(s')), where V(s') is values[s'], or 0 if s' is terminal."""
     #follow the formula directly
-  total = 0
+    total = 0
     for p, next_state, reward in mdp.transitions(state, action):
 
       if mdp.is_terminal(next_state):
