@@ -74,34 +74,38 @@ def value_iteration(mdp: MDP[S, A], gamma: float = 1.0, tolerance: float = 1e-9,
     not terminal to the largest q_value of its actions (terminal states stay at 0). Stop after
     a sweep in which no value changed by more than tolerance, or after max_sweeps sweeps.
     Returns the values and the number of sweeps made."""
-  sweep = 0
-  values = {}
-  #stable is used for checking the tolerance
-  while sweep < max_sweeps:
-    sweep += 1
-    stable = True
+    sweep = 0
+    values = {}
+
     for state in mdp.states():
-      values[state] = 0.0
-      if mdp.is_terminal(state):
-        continue
+        values[state] = 0.0
 
-      old_value = values[state]
+    while sweep < max_sweeps:
+        sweep += 1
+        stable = True
 
-      q_values = []
+        for state in mdp.states():
 
-      for action in mdp.actions(state):
-        q = q_value(mdp, values, state, action, gamma)
-        q_values.append(q)
+            if mdp.is_terminal(state):
+                continue
 
-      values[state] = max(q_values)
+            old_value = values[state]
 
-    if abs(values[state] - old_value) > tolerance:
-        stable = False
+            q_values = []
 
-    if stable:
-         break
-  return values, sweep
+            for action in mdp.actions(state):
+                q = q_value(mdp, values, state, action, gamma)
+                q_values.append(q)
 
+            values[state] = max(q_values)
+
+            if abs(values[state] - old_value) > tolerance:
+                stable = False
+
+        if stable:
+            break
+
+    return values, sweep
 def greedy_policy(mdp: MDP[S, A], values: dict[S, float], gamma: float = 1.0) -> dict[S, A]:
     """The policy that is greedy with respect to values: for every state that is not terminal,
     the action with the largest q_value (if several, the first in the order of mdp.actions)."""
