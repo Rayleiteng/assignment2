@@ -10,8 +10,12 @@ from core.qtable import QTable
 def epsilon_greedy(q: QTable[S, A], state: S, actions: list[A], epsilon: float) -> A:
     """With probability epsilon, an action chosen uniformly at random (exploration); otherwise
     the greedy action, q.best_action (exploitation)."""
-    # TODO: as in the lab.
-    raise NotImplementedError("epsilon_greedy")   # remove this line when you are done
+    if random.random() < epsilon:
+        action = random.choice(actions)
+    else:
+        action = q.best_action(state, actions)
+
+    return action
 
 
 def q_learning(env: Environment[S, A], episodes: int, alpha: float, gamma: float, epsilon: float,
@@ -29,8 +33,46 @@ def q_learning(env: Environment[S, A], episodes: int, alpha: float, gamma: float
     by default, a new table with all values at 0. history: if given, the total reward of each
     episode is appended to it. An episode ends when the environment says so, or after max_steps
     steps."""
-    # TODO: as in the lab (the signature is the same).
-    raise NotImplementedError("q_learning")   # remove this line when you are done
+    if q is None:
+        q = QTable()
+
+    for _ in range(episodes):
+
+        # start a new game
+        state = env.reset()
+        total = 0.0
+
+        for _ in range(max_steps):
+
+            actions = env.actions(state)
+
+            action = epsilon_greedy(q, state, actions, epsilon)
+
+            next_state, reward, done = env.step(state, action)
+
+            if done:
+                target = reward
+            else:
+                next_actions = env.actions(next_state)
+                best_next_value = q.best_value(next_state, next_actions)
+                target = reward + gamma * best_next_value
+
+            # update qtable
+            old = q.get(state, action)
+            new_value = old + alpha * (target - old)
+            q.set(state, action, new_value)
+
+            total += reward
+
+            if done:
+                break
+
+            state = next_state
+
+        if history is not None:
+            history.append(total)
+
+    return q
 
 
 def learned_policy(mdp: MDP[S, A], q: QTable[S, A]) -> dict[S, A]:
