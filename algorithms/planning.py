@@ -56,14 +56,16 @@ def q_value(mdp: MDP[S, A], values: dict[S, float], state: S, action: A, gamma: 
     state, of p * (r + gamma * V(s')), where V(s') is values[s'], or 0 if s' is terminal."""
     #follow the formula directly
   total = 0
-  for p, next_state, reward in mdp.transitions(state, action):
-    if mdp.is_terminal(next_state):
-      next_value = 0
-    else:
-      next_value = values[next_state]
+    for p, next_state, reward in mdp.transitions(state, action):
 
-    total += p * (reward + gamma * next_value)
-  return total
+      if mdp.is_terminal(next_state):
+        next_value = 0
+      else:
+        next_value = values[next_state]
+
+      total += p * (reward + gamma * next_value)
+    return total
+
 
 def value_iteration(mdp: MDP[S, A], gamma: float = 1.0, tolerance: float = 1e-9,
                     max_sweeps: int = 100_000) -> tuple[dict[S, float], int]:
