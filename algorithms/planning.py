@@ -25,28 +25,26 @@ def solve(game: Game[S, A], state: S, table: dict[S, float]) -> float:
     table holds the values of the states already solved: if state is in it, return its value;
     otherwise compute it (recursively, as minimax) and store it in the table before returning
     it."""
-    #just copy the code of minimax, and add a table
+    # just copy the code of minimax, and add a table
     if state in table:
-      return table[state]
+        return table[state]
+
     if game.is_terminal(state):
-       value = game.utility(state)
-       table[state] = value
-       return value
+        value = game.utility(state)
+        table[state] = value
+        return value
 
     values = []
-
     for action in game.actions(state):
-
-      next_state = game.result(state, action)
-
-      child_value = solve(game, next_state, table)
-
-      values.append(child_value)
+        next_state = game.result(state, action)
+        child_value = solve(game, next_state, table)
+        values.append(child_value)
 
     if game.max_to_move(state):
-      value = max(values)
+        value = max(values)
     else:
-      value = min(values)
+        value = min(values)
+
     table[state] = value
     return value
 
@@ -54,16 +52,16 @@ def solve(game: Game[S, A], state: S, table: dict[S, float]) -> float:
 def q_value(mdp: MDP[S, A], values: dict[S, float], state: S, action: A, gamma: float) -> float:
     """Q(state, action) according to values: the sum, over the outcomes (p, s', r) of action in
     state, of p * (r + gamma * V(s')), where V(s') is values[s'], or 0 if s' is terminal."""
-    #follow the formula directly
+    # follow the formula directly
     total = 0
     for p, next_state, reward in mdp.transitions(state, action):
+        if mdp.is_terminal(next_state):
+            next_value = 0
+        else:
+            next_value = values[next_state]
 
-      if mdp.is_terminal(next_state):
-        next_value = 0
-      else:
-        next_value = values[next_state]
+        total += p * (reward + gamma * next_value)
 
-      total += p * (reward + gamma * next_value)
     return total
 
 
@@ -85,18 +83,14 @@ def value_iteration(mdp: MDP[S, A], gamma: float = 1.0, tolerance: float = 1e-9,
         stable = True
 
         for state in mdp.states():
-
             if mdp.is_terminal(state):
                 continue
 
             old_value = values[state]
-
             q_values = []
-
             for action in mdp.actions(state):
                 q = q_value(mdp, values, state, action, gamma)
                 q_values.append(q)
-
             values[state] = max(q_values)
 
             if abs(values[state] - old_value) > tolerance:
@@ -106,13 +100,14 @@ def value_iteration(mdp: MDP[S, A], gamma: float = 1.0, tolerance: float = 1e-9,
             break
 
     return values, sweep
+
+
 def greedy_policy(mdp: MDP[S, A], values: dict[S, float], gamma: float = 1.0) -> dict[S, A]:
     """The policy that is greedy with respect to values: for every state that is not terminal,
     the action with the largest q_value (if several, the first in the order of mdp.actions)."""
     policy = {}
 
     for state in mdp.states():
-
         if mdp.is_terminal(state):
             continue
 
@@ -120,9 +115,7 @@ def greedy_policy(mdp: MDP[S, A], values: dict[S, float], gamma: float = 1.0) ->
         best_action = None
 
         for action in mdp.actions(state):
-
             q = q_value(mdp, values, state, action, gamma)
-
             if q > best_value:
                 best_value = q
                 best_action = action
@@ -150,14 +143,11 @@ def evaluate_policy(mdp: MDP[S, A], policy: dict[S, A], gamma: float = 1.0, tole
         stable = True
 
         for state in mdp.states():
-
             if mdp.is_terminal(state):
                 continue
 
             old_value = values[state]
-
             action = policy[state]
-
             values[state] = q_value(mdp, values, state, action, gamma)
 
             if abs(values[state] - old_value) > tolerance:

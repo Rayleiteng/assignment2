@@ -68,39 +68,31 @@ win every tile is smaller than $T$, so $S < NT$. This contradiction rules out in
 
 ### Search and tests
 
-We count one level per slide or placement. We use utility for terminal states
-and evaluate other leaves at the depth limit. MAX raises $\alpha$ and cuts off
-when its best value reaches $\beta$ or higher. MIN lowers $\beta$ and cuts off
-at $\alpha$ or lower. We update the bounds at the root too.
-
-With ordering on, we sort by `leaf_value`, highest first for MAX and lowest
-first for MIN, preserving ties. At depth 1 we skip sorting to avoid evaluating
-leaves we could prune.
-
-All 17 tests passed with `python -m unittest tests.test_adversarial`.
+MAX raises $\alpha$, MIN lowers $\beta$, and we prune when $\alpha \geq \beta$.
+We sort by `leaf_value` from highest to lowest for MAX and lowest to highest
+for MIN. At depth 1, sorting would evaluate leaves we could skip.
+All 17 tests passed.
 
 ### Our evaluation function
 
-We want room to move, chances to merge and large tiles lined up near a corner.
+`2 2 . .` and `2 4 . .` look equally good if we only count empty cells.
+We prefer the first row because we can merge the two 2s.
 
 $$
 V = 0.99 \cdot \frac{16f_1 + 24f_2 + f_3 + 20f_4}{61}.
 $$
 
 - $f_1$ is the fraction of empty cells.
-- For $f_2$, we remove gaps and count non-overlapping equal neighbours in
-  each row and column separately. We divide by $r(c-1)+c(r-1)$ for $r$ rows
-  and $c$ columns, using 0 if the denominator is zero.
-- $f_3$ is 1 if any corner holds the largest nonzero value and 0 otherwise.
-- For $f_4$, we sum all increases and all decreases in magnitude across the
-  rows from left to right, including zeros. We take the smaller total and
-  repeat for columns from top to bottom. If these penalties sum to $D$ and
-  the tiles sum to $S$, then $f_4=1-D/(2S)$, or 1 if $S=0$.
+- $f_2$ is the number of possible merges divided by the number of adjacent
+  cell pairs (0 if none). We ignore gaps and use each tile at most once per axis.
+- $f_3$ is 1 if a corner holds the largest tile and 0 otherwise.
+- $f_4$ rewards rows and columns that follow a consistent direction.
+  Across all rows, we take the smaller of the total rise and fall, including
+  zeros. We repeat this for columns. With combined penalty $D$ and tile sum
+  $S$, we use $f_4=1-D/(2S)$, or 1 on an empty board.
 
-A $4 \times 4$ board has 16 cells and 24 adjacent pairs. This is why we gave
-one empty cell, one possible merge and the corner bonus equal weight. Each is
-worth as much as a 0.05 rise in $f_4$. Since each feature lies in $[0,1]$,
-$0 \leq V \leq 0.99$.
+On a $4\times4$ board, an empty cell, a merge, the corner bonus and a 0.05
+increase in $f_4$ all carry equal weight. Scaling by 0.99 keeps a win worth more.
 
 ### Experiments
 
@@ -168,51 +160,26 @@ alpha-beta 3, yours       alpha-beta 2, yours   512 512 512 512 512 256 256 256 
 
 ### Questions 1 to 4
 
-**1. Alpha-beta.** Both searches generated 16 states at depth 1. Savings grew
-with depth because a cutoff could skip a larger subtree. At depth 5, the last
-depth tested for minimax, the count fell from 44,860 to 5,536 with empty
-cells (88% fewer) and to 7,988 with our evaluation (82% fewer).
+**1. Alpha-beta.** At depth 1 both searches generated 16 states. By depth 5,
+pruning larger branches cut the count from 44,860 to 5,536 with empty cells
+and 7,988 with our evaluation. Pruned branches can't improve the root value.
+Without ordering, both searches break ties by taking the first best move.
 
-Pruning cannot change the root value. For example, on the lecture tree MAX
-can already get 3 when MIN finds a 2 in the next branch. Checking more leaves
-can only keep or lower that minimum. Both searches keep the first best move,
-so they agree on ties unless we change the order.
+**2. Ordering.** Both evaluations saved states at depths 2 to 6. At depth 6,
+ordering saved 43% with ours but only 12% with empty cells. Every placement
+fills one cell, so the baseline can't distinguish nonterminal placements.
+Sorting can still slow us down since we score every child upfront.
 
-**2. Ordering.** Trying promising moves first led to earlier cutoffs. We saved
-states at depths 2 to 6 with both evaluations. At depth 6 we saved 12% with
-empty cells and 43% with ours. Slides can free different numbers of cells,
-but every placement fills one. The baseline therefore gives all nonterminal
-placements after a slide the same value. Our features can tell them apart.
-Sorting still requires generating and scoring every child. At depth 3 with
-our evaluation, we generated fewer states (421 vs 439) but took slightly
-longer (0.04 vs 0.03 s).
+**3. Evaluation and depth.** Our evaluation gave higher average scores in
+all nine comparisons. Against random play, we'd stick with depth 1. Going
+to depth 3 took 47.3 seconds instead of 3.3 for two extra wins in ten games.
+Against alpha-beta, seeing our reply at depth 3 was worth it. Our average
+score rose from 1,366 at depth 2 to 3,891.
 
-**3. Evaluation and depth.** Both `2 2 . .` and `2 4 . .` have two empty
-cells. Only the first offers a merge. Rewarding these chances alongside space
-and tile layout gave higher mean scores in all nine comparisons.
-
-Against random play, we would pick depth 1 for speed. It already outscored
-the depth-3 baseline (14,839 vs 5,846). Depth 3 helped us reach 2048 more
-often (4 wins in 10 games vs 2), but took 47.3 s instead of 3.3 s in total.
-Against alpha-beta, our average fell from 1,894 to 1,366 at depth 2, where
-we see the placement. At depth 3 we also see our reply and averaged 3,891.
-
-**4. Opponents.** The depth-2 alpha-beta computer held us to the lowest
-average score in all six settings. It considers our best reply to each
-placement. The nasty computer tries to restrict our legal moves only 45% of
-the time. Minimax fits the alpha-beta opponent fairly well despite its limited
-depth. It is too cautious against random play because it assumes the worst
-placement even when that outcome is unlikely.
-
-### Checks and fixes
-
-- Our first `minimax_decision` always maximised. We added the MIN case.
-- On the lecture tree, switching from a list to a generator in the recursive
-  search avoided generating two pruned leaves (12 states down to 10).
-- We stopped counting `2 2 2` twice by skipping both tiles after a match.
-- Choosing a direction per row and column gave every $2 \times 2$ board a
-  perfect $f_4$. We now choose one direction per axis. Scores stayed in range
-  on all 8,964 small boards we checked using $\{0,2,4,8\}$.
+**4. Opponents.** The depth-2 alpha-beta computer was hardest in all six
+settings. It considers our best reply to each placement, so assuming the
+worst makes sense within its search depth. Against random play, that makes
+us too cautious since the worst placement may be rare.
 
 ## Part C: planning
 

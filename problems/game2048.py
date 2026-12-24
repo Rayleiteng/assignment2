@@ -80,6 +80,7 @@ def slide_row(row: Row) -> tuple[Row, int]:
     new_row = []
     points = 0
     i = 0
+
     while i < len(tiles):
         if i + 1 < len(tiles) and tiles[i] == tiles[i + 1]:  # merge with next tile
             new_tile = tiles[i] * 2
@@ -89,7 +90,8 @@ def slide_row(row: Row) -> tuple[Row, int]:
         else:
             new_row.append(tiles[i])
             i += 1
-    new_row += ([0] * (len(row) - len(new_row))) # fill up with empty cells
+
+    new_row += ([0] * (len(row) - len(new_row)))  # fill up with empty cells
     return tuple(new_row), points
 
 
@@ -106,7 +108,6 @@ def slide(b: Board, direction: str) -> tuple[Board, int]:
         b = transpose(b)
 
     for row in b:
-
         if reverse:
             row = row[::-1]
 
@@ -119,7 +120,6 @@ def slide(b: Board, direction: str) -> tuple[Board, int]:
         total_points += points
 
     result = tuple(new_board)
-
     if vertical:
         result = transpose(result)
 
@@ -169,18 +169,18 @@ class Adversarial2048(Game[State, Action]):
         """The state after action: a move of the player slides the board (the points do not
         matter here); a placement of the computer puts its tile. Then it is the other side's
         turn."""
-        new_state = not state.player_to_move
+        next_player_to_move = not state.player_to_move
         new_board = state.board
         if state.player_to_move:
             new_board = slide(state.board, action)[0]  # action is a direction string
         else:
             new_board = place(state.board, action)  # action is a placement tuple
-        return State(new_board, new_state)
+        return State(new_board, next_player_to_move)
 
     def is_terminal(self, state: State) -> bool:
         """True if the player has won (a tile of the target value), or if it is the player's turn
         and it cannot move."""
-        if state.player_to_move and self.actions(state) == [] :
+        if state.player_to_move and self.actions(state) == []:
             return True
         if max_tile(state.board) >= self.target:
             return True
@@ -188,4 +188,4 @@ class Adversarial2048(Game[State, Action]):
 
     def utility(self, state: State) -> float:
         """1 if the player has won, -1 if it has lost."""
-        return 1 if max_tile(state.board) >= self.target  else -1
+        return 1 if max_tile(state.board) >= self.target else -1

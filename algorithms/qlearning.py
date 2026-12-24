@@ -37,17 +37,13 @@ def q_learning(env: Environment[S, A], episodes: int, alpha: float, gamma: float
         q = QTable()
 
     for _ in range(episodes):
-
         # start a new game
         state = env.reset()
         total = 0.0
 
         for _ in range(max_steps):
-
             actions = env.actions(state)
-
             action = epsilon_greedy(q, state, actions, epsilon)
-
             next_state, reward, done = env.step(state, action)
 
             if done:
@@ -63,10 +59,8 @@ def q_learning(env: Environment[S, A], episodes: int, alpha: float, gamma: float
             q.set(state, action, new_value)
 
             total += reward
-
             if done:
                 break
-
             state = next_state
 
         if history is not None:

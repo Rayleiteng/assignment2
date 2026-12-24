@@ -34,41 +34,43 @@ def my_evaluation(state: State) -> float:
         b = state.board
         rows = len(b)
         cols = len(b[0])
-        total_adjacent_pairs = rows*(cols-1) + cols*(rows-1)
-        def count_adjacent_pairs(b: Board) -> int:
+        total_adjacent_pairs = rows * (cols - 1) + cols * (rows - 1)
+
+        def count_mergeable_pairs(b: Board) -> int:
             '''count the target pairs and total pairs for a specific board horizontally'''
             score = 0
             for row in b:
                 tiles = [tile for tile in row if tile != 0]
                 i = 0
-                while i < len(tiles)-1:
-                    if tiles[i] == tiles[i+1]:
+                while i < len(tiles) - 1:
+                    if tiles[i] == tiles[i + 1]:
                         score += 1
                         i += 2
                     else:
                         i += 1
             return score
-        score = count_adjacent_pairs(b) + count_adjacent_pairs(transpose(b))
+
+        score = count_mergeable_pairs(b) + count_mergeable_pairs(transpose(b))
         return 0.0 if total_adjacent_pairs == 0 else score / total_adjacent_pairs
 
     def f3(state: State) -> float:
         '''if the max tile is at the corner'''
         b = state.board
         largest = max_tile(b)
-        return 1.0 if largest >0 and largest in [b[0][0],b[0][-1],b[-1][0],b[-1][-1]] else 0.0
+        return 1.0 if largest > 0 and largest in [b[0][0], b[0][-1], b[-1][0], b[-1][-1]] else 0.0
 
     def f4(state: State) -> float:
         '''how sorted it is'''
         b = state.board
         total = sum(sum(row) for row in b)
-        def monotonicity_penalty(b: Board)-> int:
+
+        def monotonicity_penalty(b: Board) -> int:
             '''count the amplify of the unharmonic monotonic part'''
             increase = 0
             decrease = 0
             for row in b:
-
-                for i in range(len(b[0])-1):
-                    diff = row[i+1] - row[i]
+                for i in range(len(b[0]) - 1):
+                    diff = row[i + 1] - row[i]
                     if diff > 0:
                         increase += diff
                     else:
@@ -83,4 +85,5 @@ def my_evaluation(state: State) -> float:
     EVAL = 0.0
     for i in range(len(F)):
         EVAL += W[i] * F[i](state)
+
     return 0.99 * EVAL / sum(W)
