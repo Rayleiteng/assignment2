@@ -168,10 +168,9 @@ alpha-beta 3, yours       alpha-beta 2, yours   512 512 512 512 512 256 256 256 
 
 ### Questions 1 to 4
 
-**1. Alpha-beta.** Both searches generated 16 states at depth 1. Savings grew
-with depth because a cutoff could skip a larger subtree. At depth 5, the last
-depth tested for minimax, the count fell from 44,860 to 5,536 with empty
-cells (88% fewer) and to 7,988 with our evaluation (82% fewer).
+**1. Alpha-beta.** At depth 1, both searches generated 16 states. From depth 2 to 5,
+alpha-beta’s savings grew from 53% to 88% with empty cells and from 33%
+to 82% with our evaluation. Deeper searches let each cutoff skip more states.
 
 Pruning cannot change the root value. For example, on the lecture tree MAX
 can already get 3 when MIN finds a 2 in the next branch. Checking more leaves
@@ -187,22 +186,25 @@ Sorting still requires generating and scoring every child. At depth 3 with
 our evaluation, we generated fewer states (421 vs 439) but took slightly
 longer (0.04 vs 0.03 s).
 
+On position 2 at depth 2, all four slides leave five empty cells, so sorting
+by empty cells keeps the original order. Our evaluation puts left first.
+Searching it first lets us prune earlier, cutting the count from 30 to 18 states.
+
 **3. Evaluation and depth.** Both `2 2 . .` and `2 4 . .` have two empty
 cells. Only the first offers a merge. Rewarding these chances alongside space
 and tile layout gave higher mean scores in all nine comparisons.
 
-Against random play, we would pick depth 1 for speed. It already outscored
-the depth-3 baseline (14,839 vs 5,846). Depth 3 helped us reach 2048 more
-often (4 wins in 10 games vs 2), but took 47.3 s instead of 3.3 s in total.
-Against alpha-beta, our average fell from 1,894 to 1,366 at depth 2, where
-we see the placement. At depth 3 we also see our reply and averaged 3,891.
+Against the random computer, depth 3 won 4 out of 10 games with our evaluation,
+compared with 2 at depth 1. It took 47.3 seconds instead of 3.3. We would choose
+depth 1 for speed and depth 3 for a better chance of reaching 2048.
 
 **4. Opponents.** The depth-2 alpha-beta computer held us to the lowest
 average score in all six settings. It considers our best reply to each
 placement. The nasty computer tries to restrict our legal moves only 45% of
-the time. Minimax fits the alpha-beta opponent fairly well despite its limited
-depth. It is too cautious against random play because it assumes the worst
-placement even when that outcome is unlikely.
+the time. On position 2 at depth 3, minimax chose up. Using the random
+computer’s actual placement probabilities, left had the highest expected score.
+Minimax fits the depth-2 alpha-beta computer better because it considers the
+player’s best reply before placing a tile.
 
 ### Checks and fixes
 
