@@ -193,8 +193,20 @@ player’s best reply before placing a tile.
 
 ## Part C: planning
 
-Paste here the tables printed by `python experiments.py --team N --part solve` and
-`--part planning`.
+### Experiments
+
+`python experiments.py --team 4 --part solve`
+
+```text
+== Part C: solving small boards exactly ==
+
+2x2      2x3      
+. 2      . . .    
+. 2      2 . 2    
+
+The value of the start board (the player to move) with perfect play, for each target. Solve:
+the states in the table, and the states generated. Minimax and alpha-beta without a depth
+limit (and without a table): the states generated, up to 200,000.
 
 board  target  value     table  generated    time              minimax           alpha-beta
 2x2         8     +1       131        272   0.00s        4,653   0.03s          418   0.00s
@@ -206,7 +218,12 @@ board  target  value     table  generated    time              minimax          
 2x3        64     -1    46,388    115,739   0.74s            > 200,000            > 200,000
 
 The largest tile the player can force: 2x2: 8; 2x3: 16
+```
 
+`python experiments.py --team 4 --part planning`
+
+```text
+== Part C: planning against your team's computer (nasty with probability p = 0.45) ==
 
 Value iteration, with the states in two orders. The win probability is the expected value
 of the start boards, with the optimal policy.
@@ -233,25 +250,83 @@ alpha-beta 2, yours                            0.2282  (4.3s)
 
 A computer that is always nasty (p = 1), on 2x3 to 32:
 the optimal policy wins with probability 0.9988
+```
+
 ### Questions 5 to 7
-**5. By the result of the experiments, we can directly get that the largest tile that plyaer force on 2x2 and 2x3 are 8 and 16. The reason why 'solve' needs fewer states than minimax and alpha-beta is that it will avoid generating the children of the states that we have obtained.In my code, the recursion will send the child_value to values.Therefore, if I find one state has already in my table,I don't need to explore its children because I can return its value from my table. Theoretically, we can also use solve on a 4×4 board because the game is finite. However, the number of possible states grows exponentially with the number of cells. Although memoization avoids repeated calculations, we still need to compute and store each distinct reachable state. Therefore, solving the original 4×4 game with a target of 2048 would require too much time and memory to be practical.
-**6.The order of states matters because the value of the current state depends on the values of its successors. Since the values are updated in place, the newly updated values can be used immediately. Therefore, if we update the successors before the current state, we can use more accurate values and reduce the number of sweeps needed for convergence.
 
-Let M(s) be the sum of all tiles on the board. Moving and merging tiles do not change the sum. After each move, the computer adds a tile of value 2 or 4 unless the player has already won. Therefore, every non-terminal successor has a larger sum than the current state.
-We can prove the result by induction on the sum of tiles in decreasing order.For the non-terminal states with the largest sum, all successors are terminal, so their optimal values can be calculated directly.Assume that all states with a sum greater than \(k\) already have their correct optimal values. For a state with a sum of \(k\), all its non-terminal successors have larger sums and have already been correctly updated. Therefore, according to the Bellman equation, its optimal value can also be calculated correctly.Thus, the first sweep computes the exact optimal values of all states. The second sweep finds no changes and the algorithm stops.
+**5. Solving.** From the start boards shown above, the largest tiles the player
+can force are 8 on the 2×2 board and 16 on the 2×3 board. The next targets,
+16 and 32 respectively, both have minimax value −1.
 
-The lab version creates a new table in each sweep and only uses values from the previous table. Therefore, the order of states does not matter, and information can only propagate one step per sweep. Using the lab's Q-value update and stopping condition, it requires 10 sweeps for the 2×2 board and 43 sweeps for the 2×3 board.
+Different move sequences can reach the same board with the same player to
+move. When `solve` encounters that state again, it returns the stored value
+without expanding its children. This explains why the 2×2 search for 8
+generated 272 successors but stored only 131 distinct states. Plain minimax
+generated 4,653 successors. Alpha-beta pruned some branches but still
+generated 418 because it did not cache solved states.
 
-According to the experimental results, the optimal win probability decreases as the computer becomes nastier. This is because a nasty computer tries to leave the player with fewer legal moves. When \(p\) increases from 0 to 1, the win probability decreases from 0.9393 to 0.4862. For our team, p=0.45, and the win probability is 0.6964.
+The 4×4 game with target 2048 is finite, so the same algorithm applies in
+principle. In practice, even storing and solving each distinct reachable
+state once would take too much memory and time.
 
-**7
-Alpha-beta assumes that the computer always makes the worst move for the player, while our computer only behaves nastily with probability 0.45. Therefore, alpha-beta may be too conservative. Moreover, alpha-beta has a limited search depth and uses an evaluation function to estimate the value of states. Value iteration considers the actual transition probabilities and computes the optimal long-term win probability.
-Alpha-beta would be a better choice against a perfect adversarial computer because it assumes that the opponent always chooses the worst possible move for the player.
-The always-nasty computer only tries to minimize the number of legal moves available to the player in the next state. It does not consider the long-term consequences of its decisions. However, a perfect computer considers the entire game and chooses moves that minimize the player's final utility. Therefore, even when p = 1, the nasty computer can still make poor decisions that the optimal policy can exploit. This explains why the player can reach 32 with a probability of 0.9988.
+**6. Value iteration.** An in-place update immediately changes the value
+available to later states in the same sweep. If we process a state before
+its successors, we may have to wait until the next sweep to use their new
+values. In our experiments, forward order took 10 sweeps on 2×2 and 40 on
+2×3. Backward order took two on each board and gave the same win probabilities.
+
+To prove why, let $M(s)$ be the sum of the tiles on board $s$. Sliding and
+merging preserve this sum. If the slide reaches the target, the game ends
+with reward 1. Otherwise, the computer adds a 2 or a 4. Hence every
+non-terminal successor $s'$ satisfies $M(s') > M(s)$.
+
+We use induction in decreasing order of $M(s)$. A non-terminal board with
+the largest sum can only have terminal successors. We know the immediate
+rewards, and terminal states have zero future value. The first update
+therefore gives the exact optimal value for each such board.
+
+Assume that all boards with sums greater than $k$ already have their exact
+optimal values. For a board with sum $k$, every non-terminal successor has
+already been updated. Thus each action's expected return uses exact successor
+values. Taking the maximum gives the exact optimal value of the current
+board. By induction, the first backward sweep solves all states. The second
+sweep changes no values, so the algorithm stops.
+
+The lab builds a new Q-table using only the previous sweep's entries.
+Information travels back at most one move per sweep, regardless of the
+order. Starting from zero with $\gamma=1$, the lab stops when the largest
+absolute change across all state-action pairs is at most $10^{-9}$.
+With this rule, it took 10 sweeps on 2×2 and 43 on 2×3.
+
+For the 2×3 board with target 64, the optimal win probability fell at every
+tested increase in $p$, from 0.9393 at $p=0$ to 0.4862 at $p=1$. At our
+team's setting of $p=0.45$, it was 0.6964. A higher $p$ makes the computer
+more likely to choose a placement that leaves the fewest legal moves.
+
+**7. Planning against search.** On the 2×3 board with target 64, our best
+tested alpha-beta player won with probability 0.2282, compared with 0.6964
+for the optimal policy. Alpha-beta plans for the worst placement, even if
+it is unlikely. At depths 1 and 2 it also relies on an estimate of the
+remaining game. Value iteration uses the actual placement probabilities
+and accounts for the entire game.
+
+Alpha-beta is better suited to an adversarial computer that deliberately
+minimises our final outcome. A depth limit can still make it miss a threat.
+
+In C1, a perfect opponent can prevent us from reaching 32 from the specified
+2×3 starting board. Even at $p=1$, the nasty computer only minimises our
+number of legal moves on the next turn. It may leave us one winning move
+when another placement would leave us several losing moves. This explains
+how the optimal policy can win with probability 0.9988 against that rule.
+The MDP also averages over random starting boards, while C1 uses a fixed start.
+
 ## Part D: Q-learning
 
-Paste here the tables printed by `python experiments.py --team N --part learning`.
+### Experiments
 
+`python experiments.py --team 4 --part learning`
+
+```text
 == Part D: Q-learning against your team's computer (p = 0.45) ==
 
 alpha = 0.2, epsilon = 0.1, gamma = 1. After every 10% of the episodes:
@@ -318,13 +393,44 @@ alpha = 0.2, epsilon = 0.1, gamma = 1. After every 10% of the episodes:
    180,000    0.6114           0.289    18,806
    200,000    0.6197           0.303    18,920
 (27s)
+```
+
 ### Question 8
-On the 2×2 board, both initial Q-values lead to similar results after 20,000 episodes. The greedy policy achieves a win probability of 0.8251 with initial Q-values of 0 and 0.8240 with initial Q-values of 1. Both are close to the optimal probability of 0.8282. However, initial Q-values of 1 lead to faster learning at the beginning.On the 2×3 board, the difference is much larger. After 200,000 episodes, the greedy policy achieves a win probability of only 0.0003 with initial Q-values of 0, compared with 0.6197 with initial Q-values of 1.
 
-Since the agent only receives a reward of 1 when it reaches the target and 0 otherwise, it is difficult to learn with initial Q-values of 0. Losing a game does not change a zero Q-value, and reaching 64 by chance is very difficult.With initial Q-values of 1, actions that lead to failure gradually receive lower Q-values. Unexplored actions keep their initial value of 1, which encourages the agent to explore other actions and learn from failures.
+**8. Q-learning.** On 2×2, starting at 1 helped early in training. After
+2,000 episodes, the greedy policy won with probability 0.7929, compared
+with 0.6065 when starting at 0. After 20,000 episodes, both were close to
+the optimum of 0.8282. The final probabilities were 0.8240 and 0.8251,
+respectively.
 
-During learning, the agent follows an epsilon-greedy policy with epsilon equal to 0.1. It sometimes chooses random actions for exploration, which may lead to unnecessary losses. The greedy policy always chooses an action with the highest Q-value. Therefore, it achieves a higher win probability in our experiments.
-On the 2×2 board, the agent visited 187 out of 196 non-terminal states with initial Q-values of 0 and 193 with initial Q-values of 1. On the 2×3 board, it visited 12,711 out of 24,282 non-terminal states with initial Q-values of 0 and 18,920 with initial Q-values of 1. These results also show that optimistic initialization encourages exploration.
+On 2×3, starting at 0 left the greedy win probability at 0.0003 throughout
+the recorded checkpoints. Starting at 1 raised it to 0.6197 after 200,000
+episodes, compared with the optimum of 0.6964.
+
+Only reaching the target earns a reward of 1. With zero initial values,
+a loss leaves a zero estimate unchanged. Wins are so rare on 2×3 that
+the agent seldom revisits the moves needed to carry a positive estimate
+back to the starting boards. With initial values of 1, a move that ends
+in a loss on its first try drops from 1 to 0.8 because the learning rate
+is 0.2. Untried moves still have value 1, so the agent has a reason to
+try them. This is optimistic initialisation.
+
+During training, the agent chooses a random legal action with probability
+0.1 at each step. One exploratory move can spoil a game. The training
+column measures games played with a changing Q-table over the last batch.
+The greedy column evaluates the fixed table at the end of that batch
+without random exploration. For example, on 2×3 with initial values of 1,
+the final batch won 30.3% of its games, while the greedy policy won with
+probability 61.97%.
+
+The table counts distinct non-terminal states where the agent updated at
+least one action value.
+
+| Board | Target | Initial Q = 0 | Initial Q = 1 | Total non-terminal states |
+|---|---:|---:|---:|---:|
+| 2×2 | 16 | 187 | 193 | 196 |
+| 2×3 | 64 | 12,711 | 18,920 | 24,282 |
+
 ## Use of AI tools
 
 For part A, the code, OpenAI Codex read the assignment and lecture slides with me together. I implemented all the code on my own and I tested them by hand. After that I let codex to recheck and that is. For the proof part of A, I wrote them completely myself.
@@ -333,4 +439,6 @@ For Part B, I wrote the code myself and discussed generators, pruning and
 feature weights with OpenAI Codex. I used it to review my code and run tests,
 then fixed the bugs we found. It also helped me run the experiments and
 draft this part of the report.
-For partC and partB, chatgpt help analyze and generate the report.
+For Parts C and D, we used ChatGPT and Codex to explain the algorithms,
+suggest and review code, debug indentation, run tests and experiments,
+check the lab's stopping rule, and help draft and format the report.
