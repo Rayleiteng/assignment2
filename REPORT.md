@@ -9,7 +9,7 @@
 | Teng LEI | 999019730 | All code for Parts A and B and the Part A report |
 | Taoyang ZUO | 999020290 | report of part C D|
 | Ziyi GU | 999019607 | Part B report and answers to Questions 1-4 |
-| Boyi ZHANG | 999020225 | | Part D code and report|
+| Boyi ZHANG | 999020225 | Part D code and report|
 | Hansheng XIAO | 999020076 | part C code|
 
 ## Part A: the game
