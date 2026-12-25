@@ -160,26 +160,34 @@ alpha-beta 3, yours       alpha-beta 2, yours   512 512 512 512 512 256 256 256 
 
 ### Questions 1 to 4
 
-**1. Alpha-beta.** At depth 1 both searches generated 16 states. By depth 5,
-pruning larger branches cut the count from 44,860 to 5,536 with empty cells
-and 7,988 with our evaluation. Pruned branches can't improve the root value.
-Without ordering, both searches break ties by taking the first best move.
+**1. Alpha-beta.** At depth 1, both searches generated 16 states. From depth 2 to 5,
+alpha-beta’s savings grew from 53% to 88% with empty cells and from 33%
+to 82% with our evaluation. Deeper searches let each cutoff skip more states.
+Pruned branches can't improve the root value. Without ordering, both searches
+break ties by taking the first best move.
 
 **2. Ordering.** Both evaluations saved states at depths 2 to 6. At depth 6,
 ordering saved 43% with ours but only 12% with empty cells. Every placement
 fills one cell, so the baseline can't distinguish nonterminal placements.
 Sorting can still slow us down since we score every child upfront.
 
+On position 2 at depth 2, all four slides leave five empty cells, so sorting
+by empty cells keeps the original order. Our evaluation puts left first.
+Searching it first lets us prune earlier, cutting the count from 30 to 18 states.
+
 **3. Evaluation and depth.** Our evaluation gave higher average scores in
-all nine comparisons. Against random play, we'd stick with depth 1. Going
-to depth 3 took 47.3 seconds instead of 3.3 for two extra wins in ten games.
+all nine comparisons. Against the random computer, depth 3 won 4 out of 10 games with our evaluation,
+compared with 2 at depth 1. It took 47.3 seconds instead of 3.3. We would choose
+depth 1 for speed and depth 3 for a better chance of reaching 2048.
 Against alpha-beta, seeing our reply at depth 3 was worth it. Our average
 score rose from 1,366 at depth 2 to 3,891.
 
 **4. Opponents.** The depth-2 alpha-beta computer was hardest in all six
-settings. It considers our best reply to each placement, so assuming the
-worst makes sense within its search depth. Against random play, that makes
-us too cautious since the worst placement may be rare.
+settings. Against random play, assuming the worst placement can make us too
+cautious because that placement may be rare. On position 2 at depth 3, minimax chose up. Using the random
+computer’s actual placement probabilities, left had the highest expected score.
+Minimax fits the depth-2 alpha-beta computer better because it considers the
+player’s best reply before placing a tile.
 
 ## Part C: planning
 
