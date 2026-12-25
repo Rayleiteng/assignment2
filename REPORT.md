@@ -7,7 +7,7 @@
 | Name | Student ID | Main contributions |
 |---|---|---|
 | Teng LEI | 999019730 | All code for Parts A and B and the Part A report |
-| Taoyang ZUO | 999020290 | |
+| Taoyang ZUO | 999020290 | report of part C D|
 | Ziyi GU | 999019607 | Part B report and answers to Questions 1-4 |
 | Boyi ZHANG | 999020225 | |
 | Hansheng XIAO | 999020076 | part C code|
